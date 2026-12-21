@@ -1,7 +1,7 @@
-# 📊 NOV ERP - System Architecture & Comprehensive Features Report
+# 📊 NOV
 
 ## Executive Summary
-**NOV ERP** (`SystemManagementSystem`) is an enterprise-grade Enterprise Resource Planning (ERP) web application built using **ASP.NET Core 10.0 Razor Pages**, **Entity Framework Core 10.0**, and **SQL Server**. The system provides end-to-end management of sales transactions, procurement/purchases, automated inventory tracking, customer/supplier relationships, stock audit logging, and multi-channel payment processing via **Stripe.net** and **Cash**.
+**NOV** Trading & Inventory Management System built using **ASP.NET Core 10.0 Razor Pages**, **Entity Framework Core 10.0**, and **SQL Server**. The system provides end-to-end management of sales transactions, procurement/purchases, automated inventory tracking, customer/supplier relationships, stock audit logging, and multi-channel payment processing via **Stripe.net** and **Cash**.
 
 ---
 
@@ -185,9 +185,9 @@
 
 ---
 
-## 🎨 User Interface & Layout (NOV ERP Theme)
+## 🎨 User Interface & Layout (NOV Theme)
 - **Top Header Bar**:
-  - Brand Logo & Title (*NOV ERP*).
+  - Brand Logo & Title (*NOV*).
   - Global Search Input with shortcut hint (`Ctrl K`).
   - Quick Action Dropdown (fast creation of Sales Invoices, Purchase Invoices, Products, Customers).
   - Notification Popover Menu (alerts for new orders, low stock warnings, payment receipts).
