@@ -4,28 +4,33 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Stripe;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Features.Customers.Interface;
+using SystemManagementSystem.Features.Products.Interface;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
+using SystemManagementSystem.Features.Payments.Interface;
 
 namespace SystemManagementSystem.Pages.SalesInvoices;
 
 public class CreateModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerService _customerService;
+    private readonly IProductService _productService;
     private readonly IConfiguration _config;
     private readonly IPaymentService _paymentService;
     private readonly IInvoiceWorkflowService _invoiceWorkflow;
     private readonly ILogger<CreateModel> _logger;
 
     public CreateModel(
-        IUnitOfWork unitOfWork,
+        ICustomerService customerService,
+        IProductService productService,
         IConfiguration config,
         IPaymentService paymentService,
         IInvoiceWorkflowService invoiceWorkflow,
         ILogger<CreateModel> logger)
     {
-        _unitOfWork = unitOfWork;
+        _customerService = customerService;
+        _productService = productService;
         _config = config;
         _paymentService = paymentService;
         _invoiceWorkflow = invoiceWorkflow;
@@ -49,7 +54,6 @@ public class CreateModel : PageModel
 
     public string StripePublishableKey { get; set; } = "";
     public SelectList CustomerList { get; set; } = default!;
-    public SelectList ProductList { get; set; } = default!;
     public List<object> ProductListData { get; set; } = new();
 
     public async Task OnGetAsync()
@@ -62,7 +66,7 @@ public class CreateModel : PageModel
     {
         try
         {
-            var total = await CalculateServerTotalAsync();
+            var total = await _invoiceWorkflow.CalculateSalesInvoiceTotalAsync(LineItems);
             var (clientSecret, intentId) = await _paymentService.CreateStripePaymentIntentAsync(total);
             return new JsonResult(new { clientSecret, intentId });
         }
@@ -120,10 +124,14 @@ public class CreateModel : PageModel
     private async Task LoadPageDataAsync()
     {
         StripePublishableKey = _config["Stripe:PublishableKey"] ?? "";
-        var customers = await _unitOfWork.Customers.GetAllAsync();
-        var products = await _unitOfWork.Products.GetAllAsync();
-        CustomerList = new SelectList(customers, "CustomerId", "Name", Invoice.CustomerId);
-        ProductList = new SelectList(products, "ProductId", "Name");
+        var customers = await _customerService.GetAllWithUserAsync();
+        var products = await _productService.GetAllAsync();
+        var customerOptions = customers.Select(customer => new
+        {
+            customer.CustomerId,
+            Name = customer.User?.UserName ?? $"Customer #{customer.CustomerId}"
+        });
+        CustomerList = new SelectList(customerOptions, "CustomerId", "Name", Invoice.CustomerId);
         ProductListData = products.Select(product => new
         {
             value = product.ProductId,
@@ -133,22 +141,4 @@ public class CreateModel : PageModel
         }).Cast<object>().ToList();
     }
 
-    private async Task<decimal> CalculateServerTotalAsync()
-    {
-        if (LineItems.Count == 0 || LineItems.Any(line => line.ProductId <= 0 || line.Quantity <= 0))
-        {
-            throw new InvalidOperationException("Select at least one product and enter a positive quantity.");
-        }
-
-        var productIds = LineItems.Select(line => line.ProductId).Distinct().ToArray();
-        var products = await _unitOfWork.Products.Query()
-            .Where(product => productIds.Contains(product.ProductId))
-            .ToDictionaryAsync(product => product.ProductId);
-        if (products.Count != productIds.Length)
-        {
-            throw new InvalidOperationException("One or more selected products do not exist.");
-        }
-
-        return LineItems.Sum(line => products[line.ProductId].SellingPrice * line.Quantity);
-    }
 }

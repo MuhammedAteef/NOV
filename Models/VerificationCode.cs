@@ -1,25 +1,21 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.AspNetCore.Identity;
-
+using SystemManagementSystem.Enums;
 namespace SystemManagementSystem.Models;
 
-public partial class VerificationCode
+public sealed class VerificationCode
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
-    public string UserId { get; set; }
+    public Guid UserId { get; set; }
 
-    public string Code { get; set; }
+    public string Token { get; set; } = null!;
 
-    public string Type { get; set; }
+    public VerificationCodeType Type { get; set; }
 
-    public DateTime ExpirationDate { get; set; }
-
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
 
     public DateTime? UsedAt { get; set; } = null;
 
-    public virtual IdentityUser User { get; set; } = null!;
-
+    public User User { get; set; } = null!;
 }

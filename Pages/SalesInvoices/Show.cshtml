@@ -114,7 +114,7 @@
                 </div>
                 <div class="col-sm-4">
                     <p class="text-muted small fw-semibold text-uppercase mb-1">Customer</p>
-                    <p class="fw-bold mb-0">@(Model.Invoice.Customer?.Name ?? "Customer #" + Model.Invoice.CustomerId)</p>
+                    <p class="fw-bold mb-0">@(Model.Invoice.Customer?.User.UserName ?? "Customer #" + Model.Invoice.CustomerId)</p>
                 </div>
                 @if (isDeleted)
                 {

@@ -23,23 +23,23 @@
 
 
                 <div class="mb-3">
-                    <label asp-for="Supplier.Name" class="form-label fw-semibold">Supplier Name</label>
-                    <input asp-for="Supplier.Name" class="form-control" placeholder="e.g. Acme Corporation" required />
-                    <span asp-validation-for="Supplier.Name" class="text-danger small"></span>
+                    <label asp-for="Supplier.User.UserName" class="form-label fw-semibold">Supplier Name</label>
+                    <input asp-for="Supplier.User.UserName" class="form-control" placeholder="e.g. Acme Corporation" required />
+                    <span asp-validation-for="Supplier.User.UserName" class="text-danger small"></span>
                 </div>
 
 
                 <div class="mb-3">
-                    <label asp-for="Supplier.Phone" class="form-label fw-semibold">Phone Number</label>
-                    <input asp-for="Supplier.Phone" class="form-control" placeholder="e.g. +1 555-0199" />
-                    <span asp-validation-for="Supplier.Phone" class="text-danger small"></span>
+                    <label asp-for="Supplier.User.Phone" class="form-label fw-semibold">Phone Number</label>
+                    <input asp-for="Supplier.User.Phone" class="form-control" placeholder="e.g. +1 555-0199" />
+                    <span asp-validation-for="Supplier.User.Phone" class="text-danger small"></span>
                 </div>
 
 
                 <div class="mb-4">
-                    <label asp-for="Supplier.Address" class="form-label fw-semibold">Address</label>
-                    <textarea asp-for="Supplier.Address" class="form-control" rows="3" placeholder="e.g. 123 Main Street, Suite 400"></textarea>
-                    <span asp-validation-for="Supplier.Address" class="text-danger small"></span>
+                    <label asp-for="Supplier.User.Address" class="form-label fw-semibold">Address</label>
+                    <textarea asp-for="Supplier.User.Address" class="form-control" rows="3" placeholder="e.g. 123 Main Street, Suite 400"></textarea>
+                    <span asp-validation-for="Supplier.User.Address" class="text-danger small"></span>
                 </div>
 
 

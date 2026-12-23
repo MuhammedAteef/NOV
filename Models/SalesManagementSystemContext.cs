@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SystemManagementSystem.Models;
 
-public partial class SalesManagementSystemContext : IdentityDbContext<IdentityUser>
+public partial class SalesManagementSystemContext : IdentityDbContext<User, IdentityRole<Guid>, Guid>
 {
     public SalesManagementSystemContext()
     {
@@ -73,11 +73,11 @@ public partial class SalesManagementSystemContext : IdentityDbContext<IdentityUs
         modelBuilder.Entity<Customer>(entity =>
         {
             entity.HasKey(e => e.CustomerId).HasName("PK__Customer__A4AE64D8465297B0");
-
-            entity.Property(e => e.Address).HasMaxLength(255);
-            entity.Property(e => e.Email).HasMaxLength(100);
-            entity.Property(e => e.Name).HasMaxLength(150);
-            entity.Property(e => e.Phone).HasMaxLength(20);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User)
+                .WithOne()
+                .HasForeignKey<Customer>(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Product>(entity =>
@@ -107,6 +107,8 @@ public partial class SalesManagementSystemContext : IdentityDbContext<IdentityUs
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
             entity.Property(e => e.TotalAmount).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.PaidAmount).HasColumnType("decimal(12, 2)").HasDefaultValue(0m);
+            entity.Property(e => e.RemainingAmount).HasColumnType("decimal(12, 2)").HasDefaultValue(0m);
             entity.Property(e => e.IsDeleted).HasDefaultValue(false);
             entity.Property(e => e.DeletedAt).HasColumnType("datetime");
             entity.Property(e => e.RequestKey).HasMaxLength(64);
@@ -333,10 +335,11 @@ public partial class SalesManagementSystemContext : IdentityDbContext<IdentityUs
         modelBuilder.Entity<Supplier>(entity =>
         {
             entity.HasKey(e => e.SupplierId).HasName("PK__Supplier__4BE666B4D11A8954");
-            entity.Property(e => e.Address).HasMaxLength(255);
-            entity.Property(e => e.Email).HasMaxLength(100);
-            entity.Property(e => e.Name).HasMaxLength(150);
-            entity.Property(e => e.Phone).HasMaxLength(20);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User)
+                .WithOne()
+                .HasForeignKey<Supplier>(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Payment>(entity =>
@@ -365,6 +368,40 @@ public partial class SalesManagementSystemContext : IdentityDbContext<IdentityUs
                   .WithMany()
                   .HasForeignKey(d => d.PurchaseInvoiceId)
                   .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users");
+            entity.Property(e => e.UserName).HasMaxLength(256).IsRequired();
+            entity.Property(e => e.Email).HasMaxLength(256).IsRequired();
+            entity.Property(e => e.NormalizedEmail).HasMaxLength(256);
+            entity.Property(e => e.Phone)
+                .HasMaxLength(20)
+                .IsRequired();
+            entity.Property(e => e.Address)
+                .HasMaxLength(255)
+                .IsRequired();
+            entity.Property(e => e.ImagePath).HasMaxLength(500);
+            entity.Property(e => e.EmailConfirmed).HasDefaultValue(false);
+            entity.Property(e => e.IsBlocked).HasDefaultValue(false);
+            entity.Property(e => e.Role).HasConversion<int>();
+            entity.HasIndex(e => e.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<VerificationCode>(entity =>
+        {
+            entity.Property(e => e.Token)
+                .HasMaxLength(6)
+                .IsRequired();
+            entity.Property(e => e.Type).HasConversion<int>();
+            entity.Property(e => e.ExpiresAt).HasColumnType("datetime2");
+            entity.Property(e => e.UsedAt).HasColumnType("datetime2");
+            entity.HasIndex(e => new { e.UserId, e.Type, e.Token });
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         OnModelCreatingPartial(modelBuilder);

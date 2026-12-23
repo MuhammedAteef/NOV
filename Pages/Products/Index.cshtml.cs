@@ -1,22 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Products.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Products;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProductService _productService;
     public List<Product> allProducts = new List<Product>();
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(IProductService productService)
     {
-        _unitOfWork = unitOfWork;
+        _productService = productService;
     }
 
     public async Task OnGetAsync()
     {
-        allProducts = await _unitOfWork.Products.Query().Include(p => p.Category).ToListAsync();
+        allProducts = await _productService.GetAllWithCategoryAsync();
     }
 }

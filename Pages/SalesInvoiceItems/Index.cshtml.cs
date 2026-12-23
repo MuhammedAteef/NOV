@@ -1,26 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.SalesInvoiceItems;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IInvoiceItemService _invoiceItemService;
     public List<SalesInvoiceItem> allSalesInvoiceItems = new List<SalesInvoiceItem>();
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(IInvoiceItemService invoiceItemService)
     {
-        _unitOfWork = unitOfWork;
+        _invoiceItemService = invoiceItemService;
     }
 
     public async Task OnGetAsync()
     {
-        allSalesInvoiceItems = await _unitOfWork.SalesInvoiceItems
-            .Query()
-            .Include(i => i.Product)
-            .Include(i => i.SalesInvoice)
-            .ToListAsync();
+        allSalesInvoiceItems = await _invoiceItemService.GetSalesInvoiceItemsAsync();
     }
 }

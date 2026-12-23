@@ -1,17 +1,16 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Dashboard.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages;
 
 public class DashboardModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IDashboardService _dashboardService;
 
-    public DashboardModel(IUnitOfWork unitOfWork)
+    public DashboardModel(IDashboardService dashboardService)
     {
-        _unitOfWork = unitOfWork;
+        _dashboardService = dashboardService;
     }
 
     public decimal RevenueToday { get; set; }
@@ -31,37 +30,13 @@ public class DashboardModel : PageModel
         else if (hour < 18) GreetingMessage = "Good Afternoon";
         else GreetingMessage = "Good Evening";
 
-        TotalProducts = await _unitOfWork.Products.Query().CountAsync();
-        LowStockProducts = await _unitOfWork.Products.Query().Where(p => p.StockQuantity < 10).OrderBy(p => p.StockQuantity).Take(5).ToListAsync();
-        LowStockCount = await _unitOfWork.Products.Query().CountAsync(p => p.StockQuantity < 10);
-
-        TotalCustomers = await _unitOfWork.Customers.Query().CountAsync();
-
-        TotalSalesInvoices = await _unitOfWork.SalesInvoices.Query().CountAsync(invoice => !invoice.IsDeleted);
-
-        var today = DateTime.Today;
-        var paidSalesToday = await _unitOfWork.Payments.Query()
-            .Where(payment => payment.Status == "Paid" &&
-                payment.SalesInvoiceId.HasValue &&
-                payment.PaymentDate.Date == today &&
-                payment.SalesInvoice != null &&
-                !payment.SalesInvoice.IsDeleted)
-            .SumAsync(payment => (decimal?)payment.Amount) ?? 0m;
-        var activeSalesInvoiceIds = _unitOfWork.SalesInvoices.Query()
-            .Where(invoice => !invoice.IsDeleted)
-            .Select(invoice => invoice.SalesInvoiceId);
-        var salesRefundsToday = await _unitOfWork.SalesReturns.Query()
-            .Where(salesReturn => salesReturn.Status == ReturnStatus.Completed &&
-                salesReturn.ReturnDate.Date == today &&
-                activeSalesInvoiceIds.Contains(salesReturn.InvoiceId))
-            .SumAsync(salesReturn => (decimal?)salesReturn.TotalAmount) ?? 0m;
-        RevenueToday = paidSalesToday - salesRefundsToday;
-
-        RecentSales = await _unitOfWork.SalesInvoices.Query()
-            .Where(invoice => !invoice.IsDeleted)
-            .Include(invoice => invoice.Customer)
-            .OrderByDescending(invoice => invoice.InvoiceDate)
-            .Take(5)
-            .ToListAsync();
+        var summary = await _dashboardService.GetSummaryAsync(DateTime.Today);
+        RevenueToday = summary.RevenueToday;
+        TotalProducts = summary.TotalProducts;
+        TotalCustomers = summary.TotalCustomers;
+        TotalSalesInvoices = summary.TotalSalesInvoices;
+        LowStockCount = summary.LowStockCount;
+        RecentSales = summary.RecentSales;
+        LowStockProducts = summary.LowStockProducts;
     }
 }

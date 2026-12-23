@@ -18,9 +18,13 @@
                         <i class="bi bi-shield-lock-fill display-5"></i>
                     </div>
                     <h3 class="fw-bold mb-0">Welcome Back</h3>
-                    <p class="small text-black-50 mb-0">Sign in to access Novix ERP System</p>
+                    <p class="small text-black-50 mb-0">Sign in to access Nov System</p>
                 </div>
                 <div class="card-body p-4 p-md-5">
+                    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+                    {
+                        <div class="alert alert-success py-2 small" role="status">@Model.StatusMessage</div>
+                    }
                     <form method="post">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert">
                         </div>
@@ -45,6 +49,10 @@
                                 <i class="bi bi-eye fs-5"></i>
                             </button>
                             <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="text-end mb-3">
+                            <a asp-page="./ForgotPassword" class="small text-decoration-none">Forgot password?</a>
                         </div>
 
                         <div class="form-check mb-4">

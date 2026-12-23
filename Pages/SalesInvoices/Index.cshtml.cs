@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Customers.Interface;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.SalesInvoices;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerService _customerService;
+    private readonly IInvoiceWorkflowService _invoiceWorkflow;
     public List<SalesInvoice> allSalesInvoices = new List<SalesInvoice>();
 
     public SelectList CustomerList { get; set; } = default!;
@@ -28,17 +31,23 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true)]
     public DateTime? SelectedDate { get; set; }
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(ICustomerService customerService, IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
+        _customerService = customerService;
+        _invoiceWorkflow = invoiceWorkflow;
     }
 
     public async Task OnGetAsync()
     {
-        var customers = await _unitOfWork.Customers.GetAllAsync();
-        CustomerList = new SelectList(customers, "CustomerId", "Name", CustomerId);
+        var customers = await _customerService.GetAllWithUserAsync();
+        var customerOptions = customers.Select(customer => new
+        {
+            customer.CustomerId,
+            Name = customer.User?.UserName ?? $"Customer #{customer.CustomerId}"
+        });
+        CustomerList = new SelectList(customerOptions, "CustomerId", "Name", CustomerId);
 
-        var invoices = await _unitOfWork.SalesInvoices.GetAllWithCustomerAsync();
+        var invoices = await _invoiceWorkflow.GetSalesInvoicesAsync();
 
         if (CustomerId.HasValue && CustomerId.Value > 0)
         {
@@ -56,11 +65,11 @@ public class IndexModel : PageModel
             if (int.TryParse(term, out int parsedId))
             {
                 invoices = invoices.Where(i => i.SalesInvoiceId == parsedId ||
-                                              (i.Customer != null && i.Customer.Name.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+                                              (i.Customer != null && i.Customer.User.UserName.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
             }
             else
             {
-                invoices = invoices.Where(i => i.Customer != null && i.Customer.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+                invoices = invoices.Where(i => i.Customer != null && i.Customer.User.UserName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
             }
         }
 

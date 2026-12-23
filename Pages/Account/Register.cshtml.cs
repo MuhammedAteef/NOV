@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Enums;
 using SystemManagementSystem.DTO;
-using SystemManagementSystem.Services;
+using SystemManagementSystem.Features.Identity.Interface;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace SystemManagementSystem.Pages.Account;
 
@@ -15,10 +17,18 @@ public class RegisterModel : PageModel
     }
 
     [BindProperty]
-    public RegisterModelDTO Input { get; set; } = new();
+    public RegisterAccountRequest Input { get; set; }
+
+    [BindProperty]
+    public IFormFile? ProfileImage { get; set; }
 
     public string? ReturnUrl { get; set; }
 
+    public IReadOnlyList<SelectListItem> AvailableRoles { get; } =
+    [
+        new SelectListItem("Sales Operator", nameof(UserRole.SalesOperator)),
+        new SelectListItem("Purchasing Manager", nameof(UserRole.PurchasingManager))
+    ];
 
     public void OnGet(string? returnUrl = null)
     {
@@ -31,7 +41,15 @@ public class RegisterModel : PageModel
 
         if (ModelState.IsValid)
         {
-            var result = await _authService.RegisterUserAsync(Input.Email, Input.Password, Input.Role);
+            var result = await _authService.RegisterUserAsync(new RegisterAccountRequest
+            {
+                UserName = Input.UserName,
+                Phone = Input.Phone,
+                Email = Input.Email,
+                Address = Input.Address,
+                Password = Input.Password,
+                Role = Input.Role
+            }, ProfileImage, HttpContext.RequestAborted);
 
             if (result.Succeeded)
             {
@@ -40,7 +58,13 @@ public class RegisterModel : PageModel
 
             foreach (var error in result.Errors)
             {
-                ModelState.AddModelError(string.Empty, error.Description);
+                var key = error.Code switch
+                {
+                    "DuplicateEmail" => $"{nameof(Input)}.{nameof(Input.Email)}",
+                    "ProfileImage" => nameof(ProfileImage),
+                    _ => string.Empty
+                };
+                ModelState.AddModelError(key, error.Description);
             }
         }
 

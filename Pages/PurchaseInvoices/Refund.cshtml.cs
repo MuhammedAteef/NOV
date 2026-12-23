@@ -1,21 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
 
 namespace SystemManagementSystem.Pages.PurchaseInvoices;
 
 public class RefundModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IInvoiceWorkflowService _invoiceWorkflow;
 
-    public RefundModel(IUnitOfWork unitOfWork, IInvoiceWorkflowService invoiceWorkflow)
+    public RefundModel(IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
         _invoiceWorkflow = invoiceWorkflow;
     }
 
@@ -39,7 +35,7 @@ public class RefundModel : PageModel
             return NotFound();
         }
 
-        var invoice = await _unitOfWork.PurchaseInvoices.GetWithDetailsAsync(id.Value);
+        var invoice = await _invoiceWorkflow.GetPurchaseInvoiceDetailsAsync(id.Value);
         if (invoice is null || invoice.IsDeleted)
         {
             return NotFound();
@@ -53,7 +49,7 @@ public class RefundModel : PageModel
 
     public async Task<IActionResult> OnPostAsync(int id)
     {
-        var invoice = await _unitOfWork.PurchaseInvoices.GetWithDetailsAsync(id);
+        var invoice = await _invoiceWorkflow.GetPurchaseInvoiceDetailsAsync(id);
         if (invoice is null || invoice.IsDeleted)
         {
             return NotFound();
@@ -90,15 +86,7 @@ public class RefundModel : PageModel
             .Where(item => !item.IsDeleted)
             .ToList();
         var itemIds = ExistingItems.Select(item => item.PurchaseItemId).ToArray();
-        PreviouslyRefundedQuantities = await _unitOfWork.PurchaseRefundItems.Query()
-            .Where(item => itemIds.Contains(item.PurchaseInvoiceItemId) &&
-                item.PurchaseRefund.Status == RefundStatus.Completed)
-            .GroupBy(item => item.PurchaseInvoiceItemId)
-            .Select(group => new
-            {
-                PurchaseInvoiceItemId = group.Key,
-                Quantity = group.Sum(item => item.Quantity)
-            })
-            .ToDictionaryAsync(group => group.PurchaseInvoiceItemId, group => group.Quantity);
+        PreviouslyRefundedQuantities =
+            await _invoiceWorkflow.GetRefundedPurchaseQuantitiesAsync(itemIds);
     }
 }

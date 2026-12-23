@@ -24,30 +24,33 @@
 
 
                 <div class="mb-3">
-                    <label asp-for="Customer.Name" class="form-label fw-semibold">Customer Name</label>
-                    <input asp-for="Customer.Name" class="form-control" placeholder="e.g. John Smith" required />
-                    <span asp-validation-for="Customer.Name" class="text-danger small"></span>
+                    <label asp-for="Customer.User.UserName" class="form-label fw-semibold">Customer Name</label>
+                    <input asp-for="Customer.User.UserName" class="form-control" placeholder="e.g. John Smith"
+                           required />
+                    <span asp-validation-for="Customer.User.UserName" class="text-danger small"></span>
                 </div>
 
 
                 <div class="mb-3">
-                    <label asp-for="Customer.Phone" class="form-label fw-semibold">Phone Number</label>
-                    <input asp-for="Customer.Phone" class="form-control" placeholder="e.g. +1 555-0199" />
-                    <span asp-validation-for="Customer.Phone" class="text-danger small"></span>
+                    <label asp-for="Customer.User.Phone" class="form-label fw-semibold">Phone Number</label>
+                    <input asp-for="Customer.User.Phone" class="form-control" placeholder="e.g. +1 555-0199" required />
+                    <span asp-validation-for="Customer.User.Phone" class="text-danger small"></span>
                 </div>
 
 
                 <div class="mb-3">
-                    <label asp-for="Customer.Email" class="form-label fw-semibold">Email Address</label>
-                    <input asp-for="Customer.Email" class="form-control" type="email" placeholder="e.g. john@example.com" />
-                    <span asp-validation-for="Customer.Email" class="text-danger small"></span>
+                    <label asp-for="Customer.User.Email" class="form-label fw-semibold">Email Address</label>
+                    <input asp-for="Customer.User.Email" class="form-control" type="email"
+                           placeholder="e.g. john@example.com" required />
+                    <span asp-validation-for="Customer.User.Email" class="text-danger small"></span>
                 </div>
 
 
                 <div class="mb-4">
-                    <label asp-for="Customer.Address" class="form-label fw-semibold">Address</label>
-                    <textarea asp-for="Customer.Address" class="form-control" rows="3" placeholder="e.g. 123 Main Street, Suite 400"></textarea>
-                    <span asp-validation-for="Customer.Address" class="text-danger small"></span>
+                    <label asp-for="Customer.User.Address" class="form-label fw-semibold">Address</label>
+                    <textarea asp-for="Customer.User.Address" class="form-control" rows="3"
+                              placeholder="e.g. 123 Main Street, Suite 400" required></textarea>
+                    <span asp-validation-for="Customer.User.Address" class="text-danger small"></span>
                 </div>
 
 

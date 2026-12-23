@@ -1,29 +1,25 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using Stripe;
+using SystemManagementSystem.Features.Invoices.Interface;
+using SystemManagementSystem.Features.Payments.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
 
 namespace SystemManagementSystem.Pages.PurchaseInvoices;
 
 public class ShowModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IPaymentService _paymentService;
     private readonly IInvoiceWorkflowService _invoiceWorkflow;
     private readonly IConfiguration _config;
     private readonly ILogger<ShowModel> _logger;
 
     public ShowModel(
-        IUnitOfWork unitOfWork,
         IPaymentService paymentService,
         IInvoiceWorkflowService invoiceWorkflow,
         IConfiguration config,
         ILogger<ShowModel> logger)
     {
-        _unitOfWork = unitOfWork;
         _paymentService = paymentService;
         _invoiceWorkflow = invoiceWorkflow;
         _config = config;
@@ -57,7 +53,7 @@ public class ShowModel : PageModel
             return NotFound();
         }
 
-        var invoice = await _unitOfWork.PurchaseInvoices.GetWithDetailsAsync(id.Value);
+        var invoice = await _invoiceWorkflow.GetPurchaseInvoiceDetailsAsync(id.Value);
         if (invoice is null)
         {
             return NotFound();
@@ -65,27 +61,20 @@ public class ShowModel : PageModel
 
         Invoice = invoice;
         LineItems = invoice.PurchaseInvoiceItems.ToList();
-        Payments = await _unitOfWork.Payments.Query()
-            .Where(payment => payment.PurchaseInvoiceId == id && payment.Status == "Paid")
-            .OrderByDescending(payment => payment.PaymentDate)
-            .ToListAsync();
+        Payments = await _invoiceWorkflow.GetPurchasePaymentsAsync(id.Value);
         TotalPaid = Payments.Sum(payment => payment.Amount);
         Remaining = Math.Max(0, Invoice.TotalAmount - TotalPaid);
         StripePublishableKey = _config["Stripe:PublishableKey"] ?? "";
         PaymentRequestKey = Guid.NewGuid().ToString("N");
 
-        Refunds = await _unitOfWork.PurchaseRefunds.Query()
-            .Include(refund => refund.Items)
-            .Where(refund => refund.PurchaseInvoiceId == id)
-            .OrderByDescending(refund => refund.RefundDate)
-            .ToListAsync();
+        Refunds = await _invoiceWorkflow.GetPurchaseRefundsAsync(id.Value);
 
         return Page();
     }
 
     public async Task<IActionResult> OnPostCreateIntentAsync([FromForm] decimal amount, [FromForm] int id)
     {
-        var invoice = await _unitOfWork.PurchaseInvoices.GetByIdAsync(id);
+        var invoice = await _invoiceWorkflow.GetPurchaseInvoiceByIdAsync(id);
         if (invoice is null || invoice.IsDeleted)
         {
             return new JsonResult(new { error = "Purchase invoice was not found." })
@@ -94,8 +83,7 @@ public class ShowModel : PageModel
             };
         }
 
-        var payments = await _unitOfWork.Payments.FindAsync(
-            payment => payment.PurchaseInvoiceId == id && payment.Status == "Paid");
+        var payments = await _invoiceWorkflow.GetPurchasePaymentsAsync(id);
         var remaining = invoice.TotalAmount - payments.Sum(payment => payment.Amount);
         if (amount <= 0 || amount > remaining || decimal.Round(amount, 2) != amount)
         {

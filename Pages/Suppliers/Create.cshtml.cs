@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Suppliers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Suppliers;
 
 public class CreateModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ISupplierService _supplierService;
 
-    public CreateModel(IUnitOfWork unitOfWork)
+    public CreateModel(ISupplierService supplierService)
     {
-        _unitOfWork = unitOfWork;
+        _supplierService = supplierService;
     }
 
     [BindProperty]
@@ -23,8 +23,7 @@ public class CreateModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        await _unitOfWork.Suppliers.AddAsync(Supplier);
-        await _unitOfWork.SaveChangesAsync();
+        await _supplierService.AddAsync(Supplier);
         return RedirectToPage("./Index");
     }
 }

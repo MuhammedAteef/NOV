@@ -1,18 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Suppliers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Suppliers;
 
 public class DeleteModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ISupplierService _supplierService;
 
-    public DeleteModel(IUnitOfWork unitOfWork)
+    public DeleteModel(ISupplierService supplierService)
     {
-        _unitOfWork = unitOfWork;
+        _supplierService = supplierService;
     }
 
     [BindProperty]
@@ -22,7 +22,7 @@ public class DeleteModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var supplier = await _unitOfWork.Suppliers.GetByIdAsync(id.Value);
+        var supplier = await _supplierService.GetWithUserAsync(id.Value);
         if (supplier is null) return NotFound();
 
         Supplier = supplier;
@@ -33,11 +33,7 @@ public class DeleteModel : PageModel
     {
         try
         {
-            var supplierToDelete = await _unitOfWork.Suppliers.GetByIdAsync(id);
-            if (supplierToDelete == null) return NotFound();
-
-            _unitOfWork.Suppliers.Remove(supplierToDelete);
-            await _unitOfWork.SaveChangesAsync();
+            if (!await _supplierService.DeleteAsync(id)) return NotFound();
 
             TempData["SuccessMessage"] = "Supplier deleted successfully.";
             return RedirectToPage("./Index");

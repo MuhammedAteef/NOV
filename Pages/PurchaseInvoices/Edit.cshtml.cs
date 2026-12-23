@@ -2,18 +2,18 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.PurchaseInvoices;
 
 public class EditModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IInvoiceWorkflowService _invoiceWorkflow;
 
-    public EditModel(IUnitOfWork unitOfWork)
+    public EditModel(IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
+        _invoiceWorkflow = invoiceWorkflow;
     }
 
     [BindProperty]
@@ -34,7 +34,7 @@ public class EditModel : PageModel
     {
         if (id == null) return NotFound();
 
-        Invoice = await _unitOfWork.PurchaseInvoices.GetWithDetailsAsync(id.Value);
+        Invoice = await _invoiceWorkflow.GetPurchaseInvoiceDetailsAsync(id.Value);
 
         if (Invoice is null) return NotFound();
 
@@ -45,7 +45,7 @@ public class EditModel : PageModel
     public async Task<IActionResult> OnPostAsync()
     {
         var id = Invoice?.PurchaseInvoiceId ?? 0;
-        if (id <= 0 || await _unitOfWork.PurchaseInvoices.GetByIdAsync(id) is null)
+        if (id <= 0 || await _invoiceWorkflow.GetPurchaseInvoiceByIdAsync(id) is null)
         {
             return NotFound();
         }

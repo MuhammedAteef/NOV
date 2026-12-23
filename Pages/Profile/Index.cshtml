@@ -4,7 +4,7 @@
     ViewData["Title"] = "My Profile";
 }
 
-<div class="container-xl py-3">
+<div class="container-xl py-4">
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
         <div class="alert alert-info alert-dismissible fade show" role="status">
@@ -13,46 +13,89 @@
         </div>
     }
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 fw-bold mb-1">My Profile</h1>
-            <p class="text-muted mb-0">View and manage your account details.</p>
-        </div>
-        <a class="btn btn-primary rounded-pill px-4" asp-page="/Profile/Edit">
-            <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Edit Profile
-        </a>
-    </div>
-
-    <section class="card rounded-4 shadow-sm">
-        <div class="card-body p-4 p-md-5">
-            <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4">
-                <div class="profile-avatar" role="img" aria-label="Default profile avatar">
-                    <i class="bi bi-person-fill" aria-hidden="true"></i>
-                </div>
-
-                <div class="flex-grow-1 w-100">
-                    <h2 class="h4 fw-bold text-center text-md-start mb-4">@Model.UserName</h2>
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4 profile-detail-label">Username</dt>
-                        <dd class="col-sm-8 mb-3">@Model.UserName</dd>
-
-                        <dt class="col-sm-4 profile-detail-label">Email</dt>
-                        <dd class="col-sm-8 mb-3">
-                            <span>@Model.Email</span>
-                            @if (Model.EmailConfirmed)
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
+            <section class="card rounded-4 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <div class="row align-items-center g-4">
+                        <div class="col-md-4 text-center">
+                            @if (!string.IsNullOrWhiteSpace(Model.ImagePath) &&
+                                 Uri.TryCreate(Model.ImagePath, UriKind.Absolute, out var profileImageUri) &&
+                                 profileImageUri.Scheme == Uri.UriSchemeHttps &&
+                                 profileImageUri.Host.Equals("res.cloudinary.com", StringComparison.OrdinalIgnoreCase))
                             {
-                                <span class="badge rounded-pill bg-success-subtle text-success ms-2">Verified</span>
+                                <img src="@profileImageUri.AbsoluteUri" alt="Profile image for @Model.UserName"
+                                     class="rounded-circle img-fluid mb-3"
+                                     style="width: 112px; height: 112px; object-fit: cover;" />
+                            }
+                            else if (!string.IsNullOrWhiteSpace(Model.ImagePath) && Url.IsLocalUrl(Model.ImagePath))
+                            {
+                                <img src="@Url.Content(Model.ImagePath)" alt="Profile image for @Model.UserName"
+                                     class="rounded-circle img-fluid mb-3"
+                                     style="width: 112px; height: 112px; object-fit: cover;" />
                             }
                             else
                             {
-                                <span class="badge rounded-pill bg-warning-subtle text-warning ms-2">
-                                    Verification pending
-                                </span>
+                                <div class="profile-avatar mx-auto mb-3" role="img" aria-label="Default profile avatar">
+                                    <i class="bi bi-person-fill" aria-hidden="true"></i>
+                                </div>
                             }
-                        </dd>
-                    </dl>
+
+                            <h1 class="h4 fw-bold mb-1">@Model.UserName</h1>
+                            <span class="badge rounded-pill bg-primary-subtle text-primary">@Model.Role</span>
+
+                            <div class="mt-4">
+                                <a class="btn btn-primary rounded-pill px-4" asp-page="/Profile/Edit">
+                                    <i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Edit Profile
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <h2 class="h5 fw-bold mb-4 text-center text-md-start">Account details</h2>
+                            <div class="mb-3">
+                                <label for="profileUserName" class="form-label fw-semibold">Username</label>
+                                <input id="profileUserName" class="form-control" value="@Model.UserName" readonly />
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="profileRole" class="form-label fw-semibold">Account role</label>
+                                <input id="profileRole" class="form-control" value="@Model.Role" readonly />
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="profileEmail" class="form-label fw-semibold">Email</label>
+                                <input id="profileEmail" type="email" class="form-control" value="@Model.Email"
+                                       readonly />
+                                @if (Model.EmailConfirmed)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success mt-2">Verified</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-warning-subtle text-warning mt-2">
+                                        Verification pending
+                                    </span>
+                                }
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="profilePhone" class="form-label fw-semibold">Phone</label>
+                                <input id="profilePhone" type="tel" class="form-control"
+                                       value="@(string.IsNullOrWhiteSpace(Model.Phone) ? "Not provided" : Model.Phone)"
+                                       readonly />
+                            </div>
+
+                            <div>
+                                <label for="profileAddress" class="form-label fw-semibold">Address</label>
+                                <input id="profileAddress" class="form-control"
+                                       value="@(string.IsNullOrWhiteSpace(Model.Address) ? "Not provided" : Model.Address)"
+                                       readonly />
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </section>
         </div>
-    </section>
+    </div>
 </div>

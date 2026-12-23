@@ -58,10 +58,10 @@
                             {
                                 <tr>
                                     <td class="ps-4 fw-semibold text-secondary">#@customer.CustomerId</td>
-                                    <td class="fw-bold text-dark">@customer.Name</td>
-                                    <td>@customer.Phone</td>
-                                    <td>@customer.Email</td>
-                                    <td>@customer.Address</td>
+                                    <td class="fw-bold text-dark">@customer.User.UserName</td>
+                                    <td>@customer.User.Phone</td>
+                                    <td>@customer.User.Email</td>
+                                    <td>@customer.User.Address</td>
                                     <td>
                                         @(Model.CustomerTotals.TryGetValue(customer.CustomerId, out var total)
                                             ? total.ToString("N2")

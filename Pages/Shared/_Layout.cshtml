@@ -2,6 +2,8 @@
     var currentPath = Context.Request.Path.Value ?? "";
     var isHomePage = currentPath == "/" || currentPath.Equals("/Index", StringComparison.OrdinalIgnoreCase);
     bool isAdmin = User.IsInRole("Admin");
+    bool isSales = User.IsInRole("SalesOperator");
+    bool isPurchasing = User.IsInRole("PurchasingManager");
 
     string pageTitle = ViewData["Title"]?.ToString() ?? "Dashboard";
 
@@ -34,7 +36,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - NOVERP</title>
+    <title>@ViewData["Title"] - NOV</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -62,6 +64,10 @@
 
                     <div class="sidebar-heading-row">
                         <div class="sidebar-heading">Core Navigation</div>
+                        <button class="sidebar-close-toggle" id="sidebarCloseToggle" type="button"
+                                aria-label="Close navigation">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
                     </div>
                     <nav class="nav flex-column">
                         <a class="sidebar-nav-link @(currentPath == "/Dashboard" ? "active" : "")" asp-page="/Dashboard">
@@ -78,13 +84,16 @@
                             <i class="bi bi-box-seam"></i>
                             <span>Products</span>
                         </a>
-                        @if (isAdmin)
+                        @if (isAdmin || isPurchasing)
                         {
                             <a class="sidebar-nav-link @(currentPath.Contains("/Categories") ? "active" : "")"
                                asp-page="/Categories/Index">
                                 <i class="bi bi-tags"></i>
                                 <span>Categories</span>
                             </a>
+                        }
+                        @if (isAdmin)
+                        {
                             <a class="sidebar-nav-link @(currentPath.Contains("/StockHistory") ? "active" : "")"
                                asp-page="/StockHistory/Index">
                                 <i class="bi bi-activity"></i>
@@ -93,23 +102,24 @@
                         }
                     </nav>
 
+                    @if (isAdmin || isSales)
+                    {
+                        <div class="sidebar-heading">Sales & Clients</div>
+                        <nav class="nav flex-column">
+                            <a class="sidebar-nav-link @(currentPath.Contains("/SalesInvoices") ? "active" : "")"
+                               asp-page="/SalesInvoices/Index">
+                                <i class="bi bi-cash-stack"></i>
+                                <span>Sales Invoices</span>
+                            </a>
+                            <a class="sidebar-nav-link @(currentPath.Contains("/Customers") ? "active" : "")"
+                               asp-page="/Customers/Index">
+                                <i class="bi bi-people"></i>
+                                <span>Customers</span>
+                            </a>
+                        </nav>
+                    }
 
-                    <div class="sidebar-heading">Sales & Clients</div>
-                    <nav class="nav flex-column">
-                        <a class="sidebar-nav-link @(currentPath.Contains("/SalesInvoices") ? "active" : "")"
-                           asp-page="/SalesInvoices/Index">
-                            <i class="bi bi-cash-stack"></i>
-                            <span>Sales Invoices</span>
-                        </a>
-                        <a class="sidebar-nav-link @(currentPath.Contains("/Customers") ? "active" : "")"
-                           asp-page="/Customers/Index">
-                            <i class="bi bi-people"></i>
-                            <span>Customers</span>
-                        </a>
-                    </nav>
-
-
-                    @if (isAdmin)
+                    @if (isAdmin || isPurchasing)
                     {
                         <div class="sidebar-heading">Purchases & Suppliers</div>
                         <nav class="nav flex-column">

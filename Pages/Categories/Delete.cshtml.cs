@@ -1,18 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Categories.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Categories;
 
 public class DeleteModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICategoryService _categoryService;
 
-    public DeleteModel(IUnitOfWork unitOfWork)
+    public DeleteModel(ICategoryService categoryService)
     {
-        _unitOfWork = unitOfWork;
+        _categoryService = categoryService;
     }
 
     [BindProperty]
@@ -22,7 +22,7 @@ public class DeleteModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var category = await _unitOfWork.Categories.GetByIdAsync(id.Value);
+        var category = await _categoryService.GetByIdAsync(id.Value);
         if (category is null) return NotFound();
 
         Category = category;
@@ -33,11 +33,7 @@ public class DeleteModel : PageModel
     {
         try
         {
-            var categoryToDelete = await _unitOfWork.Categories.GetByIdAsync(id);
-            if (categoryToDelete == null) return NotFound();
-
-            _unitOfWork.Categories.Remove(categoryToDelete);
-            await _unitOfWork.SaveChangesAsync();
+            if (!await _categoryService.DeleteAsync(id)) return NotFound();
 
             TempData["SuccessMessage"] = "Category deleted successfully.";
             return RedirectToPage("./Index");

@@ -36,7 +36,7 @@
                 <h5 class="fw-bold mb-0">Invoice #@Model.Invoice.PurchaseInvoiceId</h5>
             </div>
             <div class="card-body">
-                <p class="mb-1"><strong>Supplier:</strong> @Model.Invoice.Supplier.Name</p>
+                <p class="mb-1"><strong>Supplier:</strong> @Model.Invoice.Supplier.User.UserName</p>
                 <p class="mb-0"><strong>Date:</strong> @Model.Invoice.InvoiceDate.ToString("d")</p>
                 <label asp-for="Notes" class="form-label fw-semibold mt-3">Notes (optional)</label>
                 <textarea asp-for="Notes" class="form-control" rows="2" maxlength="500"></textarea>

@@ -32,7 +32,7 @@
                     <dt class="col-sm-3">Invoice</dt>
                     <dd class="col-sm-9">#@Model.Invoice.SalesInvoiceId</dd>
                     <dt class="col-sm-3">Customer</dt>
-                    <dd class="col-sm-9">@Model.Invoice.Customer.Name</dd>
+                    <dd class="col-sm-9">@Model.Invoice.Customer.User.UserName</dd>
                     <dt class="col-sm-3">Invoice date</dt>
                     <dd class="col-sm-9">@Model.Invoice.InvoiceDate.ToString("d")</dd>
                 </dl>

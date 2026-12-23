@@ -55,9 +55,9 @@
                             {
                                 <tr>
                                     <td class="ps-4 fw-semibold text-secondary">#@supplier.SupplierId</td>
-                                    <td class="fw-bold text-dark">@supplier.Name</td>
-                                    <td>@supplier.Phone</td>
-                                    <td>@supplier.Address</td>
+                                    <td class="fw-bold text-dark">@supplier.User.UserName</td>
+                                    <td>@supplier.User.Phone</td>
+                                    <td>@supplier.User.Address</td>
                                     <td class="text-end pe-4">
                                         <div class="d-inline-flex gap-2">
                                             <a asp-page="Edit" asp-route-id="@supplier.SupplierId"

@@ -4,28 +4,33 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Stripe;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Features.Invoices.Interface;
+using SystemManagementSystem.Features.Payments.Interface;
+using SystemManagementSystem.Features.Products.Interface;
+using SystemManagementSystem.Features.Suppliers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
 
 namespace SystemManagementSystem.Pages.PurchaseInvoices;
 
 public class CreateModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ISupplierService _supplierService;
+    private readonly IProductService _productService;
     private readonly IConfiguration _config;
     private readonly IPaymentService _paymentService;
     private readonly IInvoiceWorkflowService _invoiceWorkflow;
     private readonly ILogger<CreateModel> _logger;
 
     public CreateModel(
-        IUnitOfWork unitOfWork,
+        ISupplierService supplierService,
+        IProductService productService,
         IConfiguration config,
         IPaymentService paymentService,
         IInvoiceWorkflowService invoiceWorkflow,
         ILogger<CreateModel> logger)
     {
-        _unitOfWork = unitOfWork;
+        _supplierService = supplierService;
+        _productService = productService;
         _config = config;
         _paymentService = paymentService;
         _invoiceWorkflow = invoiceWorkflow;
@@ -67,11 +72,7 @@ public class CreateModel : PageModel
             }
 
             var totalAmount = LineItems.Sum(line => line.Quantity * line.UnitPrice);
-            var amountToPay = totalAmount - Invoice.RemainingAmount;
-            if (amountToPay <= 0 || Invoice.RemainingAmount < 0 || Invoice.RemainingAmount > totalAmount)
-            {
-                throw new InvalidOperationException("The initial payment must be positive and cannot exceed the invoice total.");
-            }
+            var amountToPay = totalAmount;
 
             var (clientSecret, intentId) = await _paymentService.CreateStripePaymentIntentAsync(amountToPay);
             return new JsonResult(new { clientSecret, intentId });
@@ -131,11 +132,16 @@ public class CreateModel : PageModel
     private async Task LoadPageDataAsync()
     {
         StripePublishableKey = _config["Stripe:PublishableKey"] ?? "";
-        var suppliers = await _unitOfWork.Suppliers.GetAllAsync();
-        var products = await _unitOfWork.Products.Query()
+        var suppliers = await _supplierService.GetAllWithUserAsync();
+        var products = (await _productService.GetAllAsync())
             .OrderBy(product => product.Name)
-            .ToListAsync();
-        SupplierList = new SelectList(suppliers, "SupplierId", "Name", Invoice.SupplierId);
+            .ToList();
+        var supplierOptions = suppliers.Select(supplier => new
+        {
+            supplier.SupplierId,
+            Name = supplier.User?.UserName ?? $"Supplier #{supplier.SupplierId}"
+        });
+        SupplierList = new SelectList(supplierOptions, "SupplierId", "Name", Invoice.SupplierId);
         ProductListData = products.Select(product => new
         {
             value = product.ProductId,
