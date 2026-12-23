@@ -1,4 +1,3 @@
-**NOV ** Trading & Inventory Management System built using **ASP.NET Core 10.0 Razor Pages**, **Entity Framework Core 10.0**, and **SQL Server**. The system provides end-to-end management of sales transactions, procurement/purchases, automated inventory tracking, customer/supplier relationships, stock audit logging, and multi-channel payment processing via **Stripe.net** and **Cash**.
 # 📊 NOV
 
 ## Executive Summary
