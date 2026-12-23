@@ -1,8 +1,8 @@
-# 📊 NOV - System Architecture & Comprehensive Features Report
+**NOV ** Trading & Inventory Management System built using **ASP.NET Core 10.0 Razor Pages**, **Entity Framework Core 10.0**, and **SQL Server**. The system provides end-to-end management of sales transactions, procurement/purchases, automated inventory tracking, customer/supplier relationships, stock audit logging, and multi-channel payment processing via **Stripe.net** and **Cash**.
+# 📊 NOV
 
 ## Executive Summary
-
-**NOV ** Trading & Inventory Management System built using **ASP.NET Core 10.0 Razor Pages**, **Entity Framework Core 10.0**, and **SQL Server**. The system provides end-to-end management of sales transactions, procurement/purchases, automated inventory tracking, customer/supplier relationships, stock audit logging, and multi-channel payment processing via **Stripe.net** and **Cash**.
+**NOV** Trading & Inventory Management System built using **ASP.NET Core 10.0 Razor Pages**, **Entity Framework Core 10.0**, and **SQL Server**. The system provides end-to-end management of sales transactions, procurement/purchases, automated inventory tracking, customer/supplier relationships, stock audit logging, and multi-channel payment processing via **Stripe.net** and **Cash**.
 
 ---
 
@@ -206,9 +206,8 @@ Cloudinary is optional unless a user uploads a profile image. Configure `Cloudin
 ---
 
 ## 🎨 User Interface & Layout (NOV Theme)
-
 - **Top Header Bar**:
-  - Brand Logo & Title (_NOV_).
+  - Brand Logo & Title (*NOV*).
   - Global Search Input with shortcut hint (`Ctrl K`).
   - Quick Action Dropdown (fast creation of Sales Invoices, Purchase Invoices, Products, Customers).
   - Notification Popover Menu (alerts for new orders, low stock warnings, payment receipts).
