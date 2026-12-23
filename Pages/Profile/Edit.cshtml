@@ -7,13 +7,24 @@
 <div class="container-xl py-3">
     <div class="mb-4">
         <h1 class="h3 fw-bold mb-1">Edit Profile</h1>
-        <p class="text-muted mb-0">Update your username and email address.</p>
+        <p class="text-muted mb-0">Update your profile details and photo.</p>
     </div>
 
     <section class="card rounded-4 shadow-sm">
         <div class="card-body p-4 p-md-5">
-            <form method="post">
+            <form method="post" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentImagePath) &&
+                     Uri.TryCreate(Model.CurrentImagePath, UriKind.Absolute, out var currentImageUri) &&
+                     currentImageUri.Scheme == Uri.UriSchemeHttps &&
+                     currentImageUri.Host.Equals("res.cloudinary.com", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="mb-3">
+                        <img src="@currentImageUri.AbsoluteUri" alt="Current profile image"
+                             class="rounded-circle" style="width: 96px; height: 96px; object-fit: cover;" />
+                    </div>
+                }
 
                 <div class="mb-3">
                     <label asp-for="Input.UserName" class="form-label fw-semibold">Username</label>
@@ -23,11 +34,29 @@
 
                 <div class="mb-3">
                     <label asp-for="Input.Email" class="form-label fw-semibold">Email address</label>
-                    <input asp-for="Input.Email" class="form-control rounded-3" autocomplete="email" />
+                    <input asp-for="Input.Email" class="form-control rounded-3" autocomplete="email" readonly />
                     <span asp-validation-for="Input.Email" class="text-danger small"></span>
-                    <div class="form-text">
-                        Changing your email requires confirmation. Your current email remains active until you confirm the new address.
-                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Phone" class="form-label fw-semibold">Phone</label>
+                    <input asp-for="Input.Phone" class="form-control rounded-3" autocomplete="tel" />
+                    <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Address" class="form-label fw-semibold">Address</label>
+                    <textarea asp-for="Input.Address" class="form-control rounded-3"
+                              autocomplete="street-address"></textarea>
+                    <span asp-validation-for="Input.Address" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ProfileImage" class="form-label fw-semibold">Profile photo</label>
+                    <input asp-for="ProfileImage" type="file" class="form-control"
+                           accept="image/jpeg,image/png,image/webp" />
+                    <span asp-validation-for="ProfileImage" class="text-danger small"></span>
+                    <div class="form-text">Optional. JPEG, PNG, or WebP; maximum 5 MB.</div>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2 mt-4">

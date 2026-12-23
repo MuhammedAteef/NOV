@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Customers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Customers;
 
 public class EditModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerService _customerService;
 
-    public EditModel(IUnitOfWork unitOfWork)
+    public EditModel(ICustomerService customerService)
     {
-        _unitOfWork = unitOfWork;
+        _customerService = customerService;
     }
 
     [BindProperty]
@@ -21,7 +21,7 @@ public class EditModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var customer = await _unitOfWork.Customers.GetByIdAsync(id.Value);
+        var customer = await _customerService.GetWithUserAsync(id.Value);
         if (customer is null) return NotFound();
 
         Customer = customer;
@@ -35,8 +35,11 @@ public class EditModel : PageModel
             return Page();
         }
 
-        _unitOfWork.Customers.Update(Customer);
-        await _unitOfWork.SaveChangesAsync();
+        if (!await _customerService.UpdateAsync(Customer))
+        {
+            return NotFound();
+        }
+
         TempData["SuccessMessage"] = "Customer updated successfully.";
         return RedirectToPage("./Index");
     }

@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Categories.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Categories;
 
 public class CreateModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICategoryService _categoryService;
 
-    public CreateModel(IUnitOfWork unitOfWork)
+    public CreateModel(ICategoryService categoryService)
     {
-        _unitOfWork = unitOfWork;
+        _categoryService = categoryService;
     }
 
     [BindProperty]
@@ -23,8 +23,7 @@ public class CreateModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        await _unitOfWork.Categories.AddAsync(Category);
-        await _unitOfWork.SaveChangesAsync();
+        await _categoryService.AddAsync(Category);
         return RedirectToPage("./Index");
     }
 }

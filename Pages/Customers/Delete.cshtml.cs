@@ -1,18 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Customers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Customers;
 
 public class DeleteModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerService _customerService;
 
-    public DeleteModel(IUnitOfWork unitOfWork)
+    public DeleteModel(ICustomerService customerService)
     {
-        _unitOfWork = unitOfWork;
+        _customerService = customerService;
     }
 
     [BindProperty]
@@ -22,7 +22,7 @@ public class DeleteModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var customer = await _unitOfWork.Customers.GetByIdAsync(id.Value);
+        var customer = await _customerService.GetWithUserAsync(id.Value);
         if (customer is null) return NotFound();
 
         Customer = customer;
@@ -33,11 +33,7 @@ public class DeleteModel : PageModel
     {
         try
         {
-            var customerToDelete = await _unitOfWork.Customers.GetByIdAsync(id);
-            if (customerToDelete == null) return NotFound();
-
-            _unitOfWork.Customers.Remove(customerToDelete);
-            await _unitOfWork.SaveChangesAsync();
+            if (!await _customerService.DeleteAsync(id)) return NotFound();
 
             TempData["SuccessMessage"] = "Customer deleted successfully.";
             return RedirectToPage("./Index");

@@ -1,25 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Inventory.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.StockHistory;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IInventoryService _inventoryService;
     public List<SystemManagementSystem.Models.StockHistory> allStockHistories = new List<SystemManagementSystem.Models.StockHistory>();
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(IInventoryService inventoryService)
     {
-        _unitOfWork = unitOfWork;
+        _inventoryService = inventoryService;
     }
 
     public async Task OnGetAsync()
     {
-        allStockHistories = await _unitOfWork.StockHistories
-            .Query()
-            .Include(s => s.Product)
-            .ToListAsync();
+        allStockHistories = await _inventoryService.GetStockHistoryAsync();
     }
 }

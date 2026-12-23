@@ -2,23 +2,21 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.ComponentModel.DataAnnotations;
-using SystemManagementSystem.Services;
+using SystemManagementSystem.Features.Identity.Interface;
 
 namespace SystemManagementSystem.Pages.Account;
 
 public class VerifyEmailModel : PageModel
 {
-    private readonly UserManager<IdentityUser> _userManager;
     private readonly IAuthService _authService;
 
-    public VerifyEmailModel(UserManager<IdentityUser> userManager, IAuthService authService)
+    public VerifyEmailModel(IAuthService authService)
     {
-        _userManager = userManager;
         _authService = authService;
     }
 
     [BindProperty(SupportsGet = true)]
-    public string Email { get; set; }
+    public string Email { get; set; } = string.Empty;
 
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -37,7 +35,7 @@ public class VerifyEmailModel : PageModel
             return Page();
         }
 
-        var result = await _authService.VerifyEmailAsync(Email, Input.Code);
+        var result = await _authService.VerifyEmailAsync(Email, Input.Code, HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
@@ -62,7 +60,7 @@ public class VerifyEmailModel : PageModel
             return Page();
         }
 
-        var result = await _authService.ResendVerificationCode(Email);
+        var result = await _authService.ResendVerificationCodeAsync(Email, HttpContext.RequestAborted);
 
         if (!result.Succeeded)
         {

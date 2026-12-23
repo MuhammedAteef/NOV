@@ -1,24 +1,34 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
+using SystemManagementSystem.Features.Categories;
+using SystemManagementSystem.Features.Customers;
+using SystemManagementSystem.Features.Dashboard;
+using SystemManagementSystem.Features.Inventory;
+using SystemManagementSystem.Features.Invoices;
+using SystemManagementSystem.Features.Products;
+using SystemManagementSystem.Features.Suppliers;
+using SystemManagementSystem.Features.Identity;
+using SystemManagementSystem.Features.Payments;
+using SystemManagementSystem.Features.Communication;
+using SystemManagementSystem.Features.ProfileMedia;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Enums;
 using DotNetEnv;
 
 Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddDbContext<SalesManagementSystemContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
-// Add Identity & Cookie Authentication
-builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
 {
     options.SignIn.RequireConfirmedEmail = true;
+    options.User.RequireUniqueEmail = true;
 
     options.Password.RequireDigit = true;
     options.Password.RequiredLength = 9;
@@ -33,39 +43,34 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<SalesManagementSystemContext>()
 .AddDefaultTokenProviders();
 
-// Configure Email Settings
-builder.Services.Configure<EmailSettings>(
-    builder.Configuration.GetSection("EmailSettings"));
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 
-builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddValidation();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 
-// Configure Razor Pages Authorization Rules
 builder.Services.AddRazorPages(options =>
 {
-    // Public Pages
     options.Conventions.AllowAnonymousToPage("/Index");
     options.Conventions.AllowAnonymousToPage("/Account/Login");
     options.Conventions.AllowAnonymousToPage("/Account/Register");
-
-    // Dashboard requires authentication
-    options.Conventions.AuthorizePage("/Dashboard");
+    options.Conventions.AllowAnonymousToPage("/Account/ForgotPassword");
+    options.Conventions.AllowAnonymousToPage("/Account/ResetPassword");
     options.Conventions.AllowAnonymousToPage("/Profile/ConfirmEmail");
-    //options.Conventions.AllowAnonymousToPage("/Account/AccessDenied");
 
-    // Admin Only
-    options.Conventions.AuthorizeFolder("/Categories", "AdminOnly");
-    options.Conventions.AuthorizeFolder("/Suppliers", "AdminOnly");
-    options.Conventions.AuthorizeFolder("/PurchaseInvoices", "AdminOnly");
-    options.Conventions.AuthorizeFolder("/PurchaseInvoiceItems", "AdminOnly");
-    options.Conventions.AuthorizeFolder("/StockHistory", "AdminOnly");
-    options.Conventions.AuthorizeFolder("/InvoiceHistory", "AdminOnly");
+    options.Conventions.AuthorizePage("/Dashboard");
 
-    // Authenticated Users (Admin + User)
-    options.Conventions.AuthorizeFolder("/Products");
-    options.Conventions.AuthorizeFolder("/Customers");
-    options.Conventions.AuthorizeFolder("/SalesInvoices");
-    options.Conventions.AuthorizeFolder("/SalesInvoiceItems");
+    options.Conventions.AuthorizeFolder("/Categories", "PurchaseAccess");
+    options.Conventions.AuthorizeFolder("/Suppliers", "PurchaseAccess");
+
+    options.Conventions.AuthorizeFolder("/Products", "InventoryAccess");
+    options.Conventions.AuthorizeFolder("/StockHistory", "InventoryAccess");
+    options.Conventions.AuthorizeFolder("/SalesInvoices", "SalesAccess");
+    options.Conventions.AuthorizeFolder("/SalesInvoiceItems", "SalesAccess");
+    options.Conventions.AuthorizeFolder("/PurchaseInvoices", "PurchaseAccess");
+    options.Conventions.AuthorizeFolder("/PurchaseInvoiceItems", "PurchaseAccess");
+    options.Conventions.AuthorizeFolder("/Customers", "SalesAccess");
     options.Conventions.AuthorizeFolder("/Profile");
 
 });
@@ -74,23 +79,29 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy =>
         policy.RequireRole("Admin"));
+    options.AddPolicy("InventoryAccess", policy =>
+        policy.RequireRole("Admin", "SalesOperator", "PurchasingManager"));
+    options.AddPolicy("SalesAccess", policy =>
+        policy.RequireRole("Admin", "SalesOperator"));
+    options.AddPolicy("PurchaseAccess", policy =>
+        policy.RequireRole("Admin", "PurchasingManager"));
 });
 
-// Register Repositories and Unit of Work
-builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-builder.Services.AddScoped<IPurchaseInvoiceRepository, PurchaseInvoiceRepository>();
-builder.Services.AddScoped<ISalesInvoiceRepository, SalesInvoiceRepository>();
-builder.Services.AddScoped<IAuthRepo, AuthRepo>();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-// Register Domain Services
-builder.Services.AddScoped<IPaymentService, PaymentService>();
-builder.Services.AddScoped<IInvoiceWorkflowService, InvoiceWorkflowService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services
+    .AddCategoryModule()
+    .AddProductModule()
+    .AddCustomerModule()
+    .AddSupplierModule()
+    .AddDashboardModule()
+    .AddInventoryModule()
+    .AddInvoiceModule()
+    .AddPaymentModule()
+    .AddCommunicationModule()
+    .AddProfileImageModule()
+    .AddIdentityModule();
 
 var app = builder.Build();
 
-// Apply migrations and seed roles plus an optional configured bootstrap administrator.
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -100,15 +111,20 @@ using (var scope = app.Services.CreateScope())
         var context = services.GetRequiredService<SalesManagementSystemContext>();
         await context.Database.MigrateAsync();
 
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = services.GetRequiredService<UserManager<IdentityUser>>();
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = services.GetRequiredService<UserManager<User>>();
 
-        string[] roles = { "Admin", "User" };
+        string[] roles =
+        {
+            nameof(UserRole.Admin),
+            nameof(UserRole.SalesOperator),
+            nameof(UserRole.PurchasingManager)
+        };
         foreach (var role in roles)
         {
             if (!await roleManager.RoleExistsAsync(role))
             {
-                var roleResult = await roleManager.CreateAsync(new IdentityRole(role));
+                var roleResult = await roleManager.CreateAsync(new IdentityRole<Guid>(role));
                 if (!roleResult.Succeeded)
                 {
                     throw new InvalidOperationException(
@@ -119,7 +135,9 @@ using (var scope = app.Services.CreateScope())
 
         var adminEmail = builder.Configuration["SeedAdmin:Email"];
         var adminPassword = builder.Configuration["SeedAdmin:Password"];
-        var adminUserName = builder.Configuration["SeedAdmin:UserName"];
+        var adminUserName = builder.Configuration["SeedAdmin:UserName"] ?? adminEmail;
+        var adminPhone = builder.Configuration["SeedAdmin:Phone"];
+        var adminAddress = builder.Configuration["SeedAdmin:Address"];
         if (string.IsNullOrWhiteSpace(adminEmail) != string.IsNullOrWhiteSpace(adminPassword))
         {
             throw new InvalidOperationException(
@@ -128,20 +146,40 @@ using (var scope = app.Services.CreateScope())
 
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
         {
+            if (string.IsNullOrWhiteSpace(adminPhone) || string.IsNullOrWhiteSpace(adminAddress))
+            {
+                throw new InvalidOperationException(
+                    "Configure SeedAdmin:Phone and SeedAdmin:Address when provisioning a bootstrap administrator.");
+            }
+
             var adminUser = await userManager.FindByEmailAsync(adminEmail);
             if (adminUser is null)
             {
-                adminUser = new IdentityUser
+                adminUser = new User
                 {
                     UserName = adminUserName,
                     Email = adminEmail,
-                    EmailConfirmed = true
+                    EmailConfirmed = true,
+                    Phone = adminPhone,
+                    Address = adminAddress,
+                    Role = UserRole.Admin
                 };
                 var result = await userManager.CreateAsync(adminUser, adminPassword);
                 if (!result.Succeeded)
                 {
                     throw new InvalidOperationException(
                         $"Could not create the configured bootstrap administrator: {string.Join("; ", result.Errors.Select(error => error.Code))}");
+                }
+            }
+
+            if (adminUser.Role != UserRole.Admin)
+            {
+                adminUser.Role = UserRole.Admin;
+                var updateResult = await userManager.UpdateAsync(adminUser);
+                if (!updateResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Could not set the configured bootstrap administrator role: {string.Join("; ", updateResult.Errors.Select(error => error.Code))}");
                 }
             }
 

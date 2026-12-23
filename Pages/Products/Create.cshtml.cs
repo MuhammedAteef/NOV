@@ -1,18 +1,21 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using SystemManagementSystem.Features.Categories.Interface;
+using SystemManagementSystem.Features.Products.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Products;
 
 public class CreateModel : PageModel
 {
-    private IUnitOfWork _unitOfWork;
+    private readonly ICategoryService _categoryService;
+    private readonly IProductService _productService;
 
-    public CreateModel(IUnitOfWork unitOfWork)
+    public CreateModel(ICategoryService categoryService, IProductService productService)
     {
-        _unitOfWork = unitOfWork;
+        _categoryService = categoryService;
+        _productService = productService;
     }
 
     [BindProperty]
@@ -22,7 +25,7 @@ public class CreateModel : PageModel
 
     public async Task OnGet()
     {
-        CategoryList = new SelectList(await _unitOfWork.Categories.GetAllAsync(), "CategoryId", "Name");
+        CategoryList = new SelectList(await _categoryService.GetAllAsync(), "CategoryId", "Name");
     }
 
     public async Task<IActionResult> OnPost()
@@ -31,14 +34,11 @@ public class CreateModel : PageModel
 
         if (!ModelState.IsValid)
         {
-            CategoryList = new SelectList(await _unitOfWork.Categories.GetAllAsync(), "CategoryId", "Name");
+            CategoryList = new SelectList(await _categoryService.GetAllAsync(), "CategoryId", "Name");
             return Page();
         }
 
-        Product.StockQuantity = 0;
-        Product.SellingPrice = Math.Round(Product.PurchasePrice * 1.30m, 2);
-        await _unitOfWork.Products.AddAsync(Product);
-        await _unitOfWork.SaveChangesAsync();
+        await _productService.AddAsync(Product);
         TempData["SuccessMessage"] = "Product created successfully.";
         return RedirectToPage("./Index");
     }

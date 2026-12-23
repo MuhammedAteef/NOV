@@ -1,18 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.SalesInvoices;
 
 public class ShowModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IInvoiceWorkflowService _invoiceWorkflow;
 
-    public ShowModel(IUnitOfWork unitOfWork)
+    public ShowModel(IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
+        _invoiceWorkflow = invoiceWorkflow;
     }
 
     public SalesInvoice Invoice { get; set; } = default!;
@@ -29,7 +28,7 @@ public class ShowModel : PageModel
             return NotFound();
         }
 
-        var invoice = await _unitOfWork.SalesInvoices.GetWithDetailsAsync(id.Value);
+        var invoice = await _invoiceWorkflow.GetSalesInvoiceDetailsAsync(id.Value);
         if (invoice is null)
         {
             return NotFound();
@@ -37,19 +36,11 @@ public class ShowModel : PageModel
 
         Invoice = invoice;
         LineItems = invoice.SalesInvoiceItems.ToList();
-        Payments = await _unitOfWork.Payments.Query()
-            .Where(payment => payment.SalesInvoiceId == id && payment.Status == "Paid")
-            .OrderByDescending(payment => payment.PaymentDate)
-            .ToListAsync();
+        Payments = await _invoiceWorkflow.GetSalesPaymentsAsync(id.Value);
         TotalPaid = Payments.Sum(payment => payment.Amount);
         Remaining = Invoice.TotalAmount - TotalPaid;
 
-        Returns = await _unitOfWork.SalesReturns.Query()
-            .Include(salesReturn => salesReturn.Items)
-            .Include(salesReturn => salesReturn.Refunds)
-            .Where(salesReturn => salesReturn.InvoiceId == id)
-            .OrderByDescending(salesReturn => salesReturn.ReturnDate)
-            .ToListAsync();
+        Returns = await _invoiceWorkflow.GetSalesReturnsAsync(id.Value);
 
         return Page();
     }

@@ -1,18 +1,21 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using SystemManagementSystem.Features.Categories.Interface;
+using SystemManagementSystem.Features.Products.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Products;
 
 public class EditModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICategoryService _categoryService;
+    private readonly IProductService _productService;
 
-    public EditModel(IUnitOfWork unitOfWork)
+    public EditModel(ICategoryService categoryService, IProductService productService)
     {
-        _unitOfWork = unitOfWork;
+        _categoryService = categoryService;
+        _productService = productService;
     }
 
     [BindProperty]
@@ -24,11 +27,11 @@ public class EditModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var product = await _unitOfWork.Products.GetByIdAsync(id.Value);
+        var product = await _productService.GetByIdAsync(id.Value);
         if (product is null) return NotFound();
 
         Product = product;
-        var categories = await _unitOfWork.Categories.GetAllAsync();
+        var categories = await _categoryService.GetAllAsync();
         CategoryList = new SelectList(categories, "CategoryId", "Name", Product.CategoryId);
         return Page();
     }
@@ -39,23 +42,16 @@ public class EditModel : PageModel
 
         if (!ModelState.IsValid)
         {
-            var categories = await _unitOfWork.Categories.GetAllAsync();
+            var categories = await _categoryService.GetAllAsync();
             CategoryList = new SelectList(categories, "CategoryId", "Name", Product.CategoryId);
             return Page();
         }
 
-        var product = await _unitOfWork.Products.GetByIdAsync(Product.ProductId);
-        if (product is null)
+        if (!await _productService.UpdateAsync(Product))
         {
             return NotFound();
         }
 
-        product.Name = Product.Name;
-        product.Description = Product.Description;
-        product.CategoryId = Product.CategoryId;
-        product.PurchasePrice = Product.PurchasePrice;
-        product.SellingPrice = Product.SellingPrice;
-        await _unitOfWork.SaveChangesAsync();
         TempData["SuccessMessage"] = "Product updated successfully.";
         return RedirectToPage("./Index");
     }

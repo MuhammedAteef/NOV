@@ -1,21 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Suppliers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Suppliers;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ISupplierService _supplierService;
     public List<Supplier> allSuppliers = new List<Supplier>();
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(ISupplierService supplierService)
     {
-        _unitOfWork = unitOfWork;
+        _supplierService = supplierService;
     }
 
     public async Task OnGetAsync()
     {
-        allSuppliers = await _unitOfWork.Suppliers.GetAllAsync();
+        allSuppliers = await _supplierService.GetAllWithUserAsync();
     }
 }

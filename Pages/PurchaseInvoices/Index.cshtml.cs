@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Invoices.Interface;
+using SystemManagementSystem.Features.Suppliers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.PurchaseInvoices;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ISupplierService _supplierService;
+    private readonly IInvoiceWorkflowService _invoiceWorkflow;
     public List<PurchaseInvoice> allPurchaseInvoices = new List<PurchaseInvoice>();
 
     public SelectList SupplierList { get; set; } = default!;
@@ -27,17 +30,23 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true)]
     public DateTime? SelectedDate { get; set; }
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(ISupplierService supplierService, IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
+        _supplierService = supplierService;
+        _invoiceWorkflow = invoiceWorkflow;
     }
 
     public async Task OnGetAsync()
     {
-        var suppliers = await _unitOfWork.Suppliers.GetAllAsync();
-        SupplierList = new SelectList(suppliers, "SupplierId", "Name", SupplierId);
+        var suppliers = await _supplierService.GetAllWithUserAsync();
+        var supplierOptions = suppliers.Select(supplier => new
+        {
+            supplier.SupplierId,
+            Name = supplier.User?.UserName ?? $"Supplier #{supplier.SupplierId}"
+        });
+        SupplierList = new SelectList(supplierOptions, "SupplierId", "Name", SupplierId);
 
-        var invoices = await _unitOfWork.PurchaseInvoices.GetAllWithSupplierAsync();
+        var invoices = await _invoiceWorkflow.GetPurchaseInvoicesAsync();
 
         if (SupplierId.HasValue && SupplierId.Value > 0)
         {
@@ -55,11 +64,11 @@ public class IndexModel : PageModel
             if (int.TryParse(term, out int parsedId))
             {
                 invoices = invoices.Where(i => i.PurchaseInvoiceId == parsedId ||
-                                              (i.Supplier != null && i.Supplier.Name.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+                                              (i.Supplier != null && i.Supplier.User.UserName.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
             }
             else
             {
-                invoices = invoices.Where(i => i.Supplier != null && i.Supplier.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+                invoices = invoices.Where(i => i.Supplier != null && i.Supplier.User.UserName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
             }
         }
 

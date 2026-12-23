@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Categories.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Categories;
 
 public class EditModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICategoryService _categoryService;
 
-    public EditModel(IUnitOfWork unitOfWork)
+    public EditModel(ICategoryService categoryService)
     {
-        _unitOfWork = unitOfWork;
+        _categoryService = categoryService;
     }
 
     [BindProperty]
@@ -21,7 +21,7 @@ public class EditModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var category = await _unitOfWork.Categories.GetByIdAsync(id.Value);
+        var category = await _categoryService.GetByIdAsync(id.Value);
         if (category is null) return NotFound();
 
         Category = category;
@@ -35,8 +35,11 @@ public class EditModel : PageModel
             return Page();
         }
 
-        _unitOfWork.Categories.Update(Category);
-        await _unitOfWork.SaveChangesAsync();
+        if (!await _categoryService.UpdateAsync(Category))
+        {
+            return NotFound();
+        }
+
         return RedirectToPage("./Index");
     }
 }

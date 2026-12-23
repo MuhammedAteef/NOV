@@ -1,21 +1,18 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
 
 namespace SystemManagementSystem.Pages.SalesInvoices;
 
 [Authorize(Policy = "AdminOnly")]
 public class DeleteModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IInvoiceWorkflowService _invoiceWorkflow;
 
-    public DeleteModel(IUnitOfWork unitOfWork, IInvoiceWorkflowService invoiceWorkflow)
+    public DeleteModel(IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
         _invoiceWorkflow = invoiceWorkflow;
     }
 
@@ -29,7 +26,7 @@ public class DeleteModel : PageModel
             return NotFound();
         }
 
-        var invoice = await _unitOfWork.SalesInvoices.GetWithDetailsAsync(id.Value);
+        var invoice = await _invoiceWorkflow.GetSalesInvoiceDetailsAsync(id.Value);
         if (invoice is null)
         {
             return NotFound();
@@ -56,7 +53,7 @@ public class DeleteModel : PageModel
         }
         catch (InvalidOperationException exception)
         {
-            var invoice = await _unitOfWork.SalesInvoices.GetWithDetailsAsync(id);
+            var invoice = await _invoiceWorkflow.GetSalesInvoiceDetailsAsync(id);
             if (invoice is null)
             {
                 return NotFound();

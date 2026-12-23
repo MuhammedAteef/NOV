@@ -1,21 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Features.Invoices.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
-using SystemManagementSystem.Services;
 
 namespace SystemManagementSystem.Pages.SalesInvoices;
 
 public class EditModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
     private readonly IInvoiceWorkflowService _invoiceWorkflow;
 
-    public EditModel(IUnitOfWork unitOfWork, IInvoiceWorkflowService invoiceWorkflow)
+    public EditModel(IInvoiceWorkflowService invoiceWorkflow)
     {
-        _unitOfWork = unitOfWork;
         _invoiceWorkflow = invoiceWorkflow;
     }
 
@@ -41,7 +37,7 @@ public class EditModel : PageModel
             return NotFound();
         }
 
-        var invoice = await _unitOfWork.SalesInvoices.GetWithDetailsAsync(id.Value);
+        var invoice = await _invoiceWorkflow.GetSalesInvoiceDetailsAsync(id.Value);
         if (invoice is null || invoice.IsDeleted)
         {
             return NotFound();
@@ -55,7 +51,7 @@ public class EditModel : PageModel
 
     public async Task<IActionResult> OnPostAsync(int id)
     {
-        var invoice = await _unitOfWork.SalesInvoices.GetWithDetailsAsync(id);
+        var invoice = await _invoiceWorkflow.GetSalesInvoiceDetailsAsync(id);
         if (invoice is null || invoice.IsDeleted)
         {
             return NotFound();
@@ -94,15 +90,7 @@ public class EditModel : PageModel
             .ToList();
 
         var invoiceItemIds = ExistingItems.Select(item => item.SalesItemId).ToArray();
-        PreviouslyReturnedQuantities = await _unitOfWork.SalesReturnItems.Query()
-            .Where(item => invoiceItemIds.Contains(item.InvoiceItemId) &&
-                item.SalesReturn.Status == ReturnStatus.Completed)
-            .GroupBy(item => item.InvoiceItemId)
-            .Select(group => new
-            {
-                InvoiceItemId = group.Key,
-                Quantity = group.Sum(item => item.Quantity)
-            })
-            .ToDictionaryAsync(group => group.InvoiceItemId, group => group.Quantity);
+        PreviouslyReturnedQuantities =
+            await _invoiceWorkflow.GetReturnedSalesQuantitiesAsync(invoiceItemIds);
     }
 }

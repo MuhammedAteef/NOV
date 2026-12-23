@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Suppliers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Suppliers;
 
 public class EditModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ISupplierService _supplierService;
 
-    public EditModel(IUnitOfWork unitOfWork)
+    public EditModel(ISupplierService supplierService)
     {
-        _unitOfWork = unitOfWork;
+        _supplierService = supplierService;
     }
 
     [BindProperty]
@@ -21,7 +21,7 @@ public class EditModel : PageModel
     {
         if (id == null) return NotFound();
 
-        var supplier = await _unitOfWork.Suppliers.GetByIdAsync(id.Value);
+        var supplier = await _supplierService.GetWithUserAsync(id.Value);
         if (supplier is null) return NotFound();
 
         Supplier = supplier;
@@ -35,8 +35,11 @@ public class EditModel : PageModel
             return Page();
         }
 
-        _unitOfWork.Suppliers.Update(Supplier);
-        await _unitOfWork.SaveChangesAsync();
+        if (!await _supplierService.UpdateAsync(Supplier))
+        {
+            return NotFound();
+        }
+
         return RedirectToPage("./Index");
     }
 }

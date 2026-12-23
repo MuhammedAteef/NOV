@@ -18,13 +18,25 @@
                         <i class="bi bi-person-plus-fill display-5"></i>
                     </div>
                     <h3 class="fw-bold mb-0">Create Account</h3>
-                    <p class="small text-black-50 mb-0">Register a new user account for Novix ERP</p>
+                    <p class="small text-black-50 mb-0">Register a new user account for Nov</p>
                 </div>
                 <div class="card-body p-4 p-md-5">
-                    <form method="post">
+                    <form method="post" enctype="multipart/form-data">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert">
                         </div>
 
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.UserName" class="form-control rounded-3" placeholder="User name"
+                                   required />
+                            <label asp-for="Input.UserName">User name</label>
+                            <span asp-validation-for="Input.UserName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Phone" class="form-control rounded-3" placeholder="Phone" required />
+                            <label asp-for="Input.Phone">Phone</label>
+                            <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+                        </div>
 
                         <div class="form-floating mb-3">
                             <input asp-for="Input.Email" class="form-control rounded-3" placeholder="name@example.com"
@@ -33,6 +45,27 @@
                             <span asp-validation-for="Input.Email" class="text-danger small"></span>
                         </div>
 
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Address" class="form-control rounded-3" placeholder="Address"
+                                   required />
+                            <label asp-for="Input.Address">Address</label>
+                            <span asp-validation-for="Input.Address" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ProfileImage" class="form-label">Profile photo (optional)</label>
+                            <input asp-for="ProfileImage" type="file" class="form-control rounded-3"
+                                   accept="image/jpeg,image/png,image/webp" />
+                            <span asp-validation-for="ProfileImage" class="text-danger small"></span>
+                            <div class="form-text">JPEG, PNG, or WebP; maximum 5 MB.</div>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <select asp-for="Input.Role" asp-items="Model.AvailableRoles"
+                                    class="form-select rounded-3"></select>
+                            <label asp-for="Input.Role">Account Role</label>
+                            <span asp-validation-for="Input.Role" class="text-danger small"></span>
+                        </div>
 
                         <div class="position-relative mb-3">
                             <div class="form-floating">
@@ -48,36 +81,17 @@
                             </button>
                             <span asp-validation-for="Input.Password" class="text-danger small"></span>
                         </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 fw-bold mb-3 shadow-sm">
+                            <i class="bi bi-person-check me-2"></i>Complete Registration
+                        </button>
 
-
-                        <div class="position-relative mb-4">
-                            <div class="form-floating">
-                                <input asp-for="Input.ConfirmPassword" type="password" id="registerConfirmPassword"
-                                       class="form-control rounded-3 pe-5" placeholder="Confirm Password" required />
-                                <label asp-for="Input.ConfirmPassword"><i class="bi bi-check-circle me-2"></i>Confirm
-                                    Password</label>
-                                </div>
-                                <button type="button"
-                                        class="btn btn-link text-secondary position-absolute top-50 end-0 translate-middle-y me-2 text-decoration-none"
-                                        style="z-index: 5;" onclick="togglePasswordVisibility('registerConfirmPassword', this)"
-                                        aria-label="Show password" aria-pressed="false">
-                                    <i class="bi bi-eye fs-5"></i>
-                                </button>
-                                <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
-                            </div>
-
-
-                            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 fw-bold mb-3 shadow-sm">
-                                <i class="bi bi-person-check me-2"></i>Complete Registration
-                            </button>
-
-                            <div class="text-center mt-3">
-                                <span class="text-muted small">Already have an account?</span>
-                                <a asp-page="./Login" class="fw-bold text-decoration-none ms-1 text-primary">Sign In</a>
-                            </div>
-                        </form>
-                    </div>
+                        <div class="text-center mt-3">
+                            <span class="text-muted small">Already have an account?</span>
+                            <a asp-page="./Login" class="fw-bold text-decoration-none ms-1 text-primary">Sign In</a>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
+</div>

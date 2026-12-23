@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SystemManagementSystem.Features.Customers.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Customers;
 
 public class CreateModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICustomerService _customerService;
 
-    public CreateModel(IUnitOfWork unitOfWork)
+    public CreateModel(ICustomerService customerService)
     {
-        _unitOfWork = unitOfWork;
+        _customerService = customerService;
     }
 
     [BindProperty]
@@ -28,8 +28,7 @@ public class CreateModel : PageModel
             return Page();
         }
 
-        await _unitOfWork.Customers.AddAsync(Customer);
-        await _unitOfWork.SaveChangesAsync();
+        await _customerService.AddAsync(Customer);
         TempData["SuccessMessage"] = "Customer created successfully.";
 
         return RedirectToPage("./Index");

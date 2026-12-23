@@ -130,7 +130,7 @@
                                     {
                                         <tr>
                                             <td class="ps-4 fw-semibold text-primary">#@sale.SalesInvoiceId</td>
-                                            <td class="fw-medium">@(sale.Customer?.Name ?? "Walk-in Customer")</td>
+                                            <td class="fw-medium">@(sale.Customer?.User.UserName ?? "Walk-in Customer")</td>
                                             <td class="text-muted small">@sale.InvoiceDate.ToString("MMM dd, yyyy")</td>
                                             <td class="fw-bold text-dark">$@sale.TotalAmount.ToString("N2")</td>
                                             <td class="text-end pe-4">
@@ -185,9 +185,13 @@
                                             {
                                                 <span class="status-badge out-of-stock">🔴 Out of Stock</span>
                                             }
-                                            else
+                                            else if (prod.StockQuantity <= 0)
                                             {
                                                 <span class="status-badge low-stock">🟡 Low (@prod.StockQuantity)</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-badge in-stock">🟢 In Stock</span>
                                             }
                                         </div>
                                     </div>

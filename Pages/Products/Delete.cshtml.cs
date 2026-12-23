@@ -1,18 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using SystemManagementSystem.Features.Products.Interface;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
 
 namespace SystemManagementSystem.Pages.Products;
 
 public class DeleteModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IProductService _productService;
 
-    public DeleteModel(IUnitOfWork unitOfWork)
+    public DeleteModel(IProductService productService)
     {
-        _unitOfWork = unitOfWork;
+        _productService = productService;
     }
 
     [BindProperty]
@@ -25,10 +25,7 @@ public class DeleteModel : PageModel
             return NotFound();
         }
 
-        Product = await _unitOfWork.Products
-            .Query()
-            .Include(p => p.Category)
-            .SingleOrDefaultAsync(p => p.ProductId == id);
+        Product = await _productService.GetWithCategoryAsync(id.Value);
 
         if (Product is null)
         {
@@ -41,15 +38,10 @@ public class DeleteModel : PageModel
     {
         try
         {
-            var productToDelete = await _unitOfWork.Products.GetByIdAsync(id);
-
-            if (productToDelete == null)
+            if (!await _productService.DeleteAsync(id))
             {
                 return NotFound();
             }
-
-            _unitOfWork.Products.Remove(productToDelete);
-            await _unitOfWork.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Product deleted successfully.";
             return RedirectToPage("./Index");

@@ -1,21 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SystemManagementSystem.Models;
-using SystemManagementSystem.Repositories;
+using SystemManagementSystem.Features.Categories.Interface;
 
 namespace SystemManagementSystem.Pages.Categories;
 
 public class IndexModel : PageModel
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICategoryService _categoryService;
     public List<Category> allCategories = new List<Category>();
 
-    public IndexModel(IUnitOfWork unitOfWork)
+    public IndexModel(ICategoryService categoryService)
     {
-        _unitOfWork = unitOfWork;
+        _categoryService = categoryService;
     }
 
     public async Task OnGetAsync()
     {
-        allCategories = await _unitOfWork.Categories.GetAllAsync();
+        allCategories = await _categoryService.GetAllAsync();
     }
 }

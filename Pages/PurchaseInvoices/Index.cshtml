@@ -114,7 +114,7 @@
                                                 #@invoice.PurchaseInvoiceId
                                             </td>
                                             <td class="fw-bold text-dark">
-                                                @(invoice.Supplier?.Name ?? "Supplier #" + invoice.SupplierId)
+                                                @(invoice.Supplier?.User.UserName ?? "Supplier #" + invoice.SupplierId)
                                             </td>
                                             <td class="text-muted">
                                                 @invoice.InvoiceDate.ToString("MMM dd, yyyy")

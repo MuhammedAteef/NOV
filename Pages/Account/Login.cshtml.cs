@@ -1,26 +1,25 @@
-using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SystemManagementSystem.DTO;
+using SystemManagementSystem.Enums;
+using SystemManagementSystem.Features.Identity.Interface;
 
 namespace SystemManagementSystem.Pages.Account;
 
 public class LoginModel : PageModel
 {
-    private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly IAuthService _authService;
 
-    public LoginModel(
-        SignInManager<IdentityUser> signInManager,
-        UserManager<IdentityUser> userManager)
+    public LoginModel(IAuthService authService)
     {
-        _signInManager = signInManager;
-        _userManager = userManager;
+        _authService = authService;
     }
 
     [BindProperty]
-    public InputModelDTO Input { get; set; } = new();
+    public LoginRequest Input { get; set; }
+
+    [TempData]
+    public string? StatusMessage { get; set; }
 
     public string? ReturnUrl { get; set; }
 
@@ -35,22 +34,21 @@ public class LoginModel : PageModel
 
         if (ModelState.IsValid)
         {
-            var user = await _userManager.FindByEmailAsync(Input.Email)
-                ?? await _userManager.FindByNameAsync(Input.Email);
-            var result = user is null
-                ? Microsoft.AspNetCore.Identity.SignInResult.Failed
-                : await _signInManager.PasswordSignInAsync(
-                    user,
-                    Input.Password,
-                    Input.RememberMe,
-                    lockoutOnFailure: true);
+            var result = await _authService.LoginAsync(
+                new LoginRequest
+                {
+                    Email = Input.Email,
+                    Password = Input.Password,
+                    RememberMe = Input.RememberMe
+                },
+                HttpContext.RequestAborted);
 
-            if (result.Succeeded)
+            if (result == AuthLoginStatus.Success)
             {
                 return LocalRedirect(returnUrl);
             }
 
-            if (result.IsNotAllowed)
+            if (result == AuthLoginStatus.EmailNotVerified)
             {
                 ModelState.AddModelError(
                     string.Empty,
@@ -61,13 +59,17 @@ public class LoginModel : PageModel
             }
 
 
-            if (result.IsLockedOut)
+            if (result == AuthLoginStatus.LockedOut)
             {
                 ModelState.AddModelError(string.Empty, "Your account is locked out. Please try again later.");
                 return Page();
             }
 
-            ModelState.AddModelError(string.Empty, "Invalid login attempt. Please check your credentials.");
+            ModelState.AddModelError(
+                string.Empty,
+                result == AuthLoginStatus.Blocked
+                    ? "This account has been blocked."
+                    : "Invalid login attempt. Please check your credentials.");
         }
 
         ReturnUrl = returnUrl;
